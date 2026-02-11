@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Thumbnail Extractor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Circular', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #FFFFFF;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        h1 {
+            font-size: 48px;
+            font-weight: 600;
+            color: #222222;
+            margin-bottom: 16px;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 18px;
+            color: #717171;
+            font-weight: 400;
+        }
+
+        .search-section {
+            max-width: 850px;
+            margin: 0 auto 64px;
+        }
+
+        .search-box {
+            background: #FFFFFF;
+            border: 1px solid #DDDDDD;
+            border-radius: 32px;
+            padding: 8px 8px 8px 32px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: box-shadow 0.2s ease;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+
+        .search-box:hover {
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+        }
+
+        .search-box:focus-within {
+            box-shadow: 0 0 0 2px #222222;
+        }
+
+        input {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            color: #222222;
+            background: transparent;
+        }
+
+        input::placeholder {
+            color: #B0B0B0;
+        }
+
+        button {
+            background: linear-gradient(to right, #E61E4D 0%, #E31C5F 50%, #D70466 100%);
+            color: white;
+            border: none;
+            border-radius: 24px;
+            padding: 14px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+            white-space: nowrap;
+        }
+
+        button:hover {
+            transform: scale(1.04);
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        .info-text {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 14px;
+            color: #717171;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 32px 0;
+            color: #717171;
+            font-size: 16px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #F7F7F7;
+            border-top-color: #E61E4D;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            max-width: 850px;
+            margin: 0 auto 24px;
+            background: #FFF8F6;
+            border: 1px solid #FFE0DB;
+            color: #C13515;
+            padding: 16px 24px;
+            border-radius: 12px;
+            display: none;
+            font-size: 14px;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .results {
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.4s ease;
+        }
+
+        .results.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .section-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: #222222;
+            margin-bottom: 24px;
+        }
+
+        .thumbnail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .thumbnail-card {
+            background: #FFFFFF;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .thumbnail-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+        }
+
+        .thumbnail-wrapper {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%;
+            background: #F7F7F7;
+            overflow: hidden;
+        }
+
+        .thumbnail-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+
+        .thumbnail-card:hover .thumbnail-image {
+            transform: scale(1.05);
+        }
+
+        .thumbnail-info {
+            padding: 16px;
+        }
+
+        .thumbnail-label {
+            font-size: 15px;
+            font-weight: 600;
+            color: #222222;
+            margin-bottom: 8px;
+        }
+
+        .thumbnail-quality {
+            font-size: 14px;
+            color: #717171;
+            margin-bottom: 12px;
+        }
+
+        .thumbnail-link {
+            display: inline-block;
+            color: #222222;
+            text-decoration: underline;
+            font-size: 14px;
+            font-weight: 600;
+            transition: color 0.2s ease;
+        }
+
+        .thumbnail-link:hover {
+            color: #E61E4D;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 32px;
+            }
+
+            .subtitle {
+                font-size: 16px;
+            }
+
+            .search-box {
+                flex-direction: column;
+                align-items: stretch;
+                padding: 16px;
+                border-radius: 16px;
+            }
+
+            button {
+                width: 100%;
+                padding: 16px;
+                border-radius: 12px;
+            }
+
+            .thumbnail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 550px) {
+            body {
+                padding: 24px 16px;
+            }
+
+            .header {
+                margin-bottom: 32px;
+            }
+
+            .search-section {
+                margin-bottom: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>YouTube Thumbnail Extractor</h1>
+            <p class="subtitle">Extract high-quality thumbnails from any YouTube video</p>
+        </div>
+
+        <div class="search-section">
+            <div class="search-box">
+                <input
+                    type="text"
+                    id="urlInput"
+                    placeholder="Paste your YouTube video URL"
+                    autocomplete="off"
+                >
+                <button onclick="extractThumbnail()">
+                    <svg width="16" height="16" style="display: inline-block; margin-right: 6px; vertical-align: middle;" viewBox="0 0 16 16" fill="none">
+                        <path d="M15.5 7.5C15.5 3.63401 12.366 0.5 8.5 0.5C4.63401 0.5 1.5 3.63401 1.5 7.5C1.5 11.366 4.63401 14.5 8.5 14.5C10.3492 14.5 12.0267 13.7715 13.273 12.5986L14.5 13.8256L15.5607 12.7649L14.3415 11.5457C15.0304 10.6076 15.5 9.44386 15.5 8.5V7.5ZM8.5 13C5.46243 13 3 10.5376 3 7.5C3 4.46243 5.46243 2 8.5 2C11.5376 2 14 4.46243 14 7.5C14 10.5376 11.5376 13 8.5 13Z" fill="white"/>
+                    </svg>
+                    Extract
+                </button>
+            </div>
+            <p class="info-text">Press Enter to extract instantly</p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="loading" id="loading">
+            <span class="spinner"></span>
+            Loading thumbnails...
+        </div>
+
+        <div class="results" id="results">
+            <h2 class="section-title">Available Thumbnails</h2>
+            <div class="thumbnail-grid">
+                <div class="thumbnail-card" onclick="window.open(document.getElementById('maxres').src, '_blank')">
+                    <div class="thumbnail-wrapper">
+                        <img class="thumbnail-image" id="maxres" alt="Max resolution thumbnail">
+                    </div>
+                    <div class="thumbnail-info">
+                        <div class="thumbnail-label">Maximum Resolution</div>
+                        <div class="thumbnail-quality">Best quality available</div>
+                        <a class="thumbnail-link" id="maxres-link" href="#" target="_blank" onclick="event.stopPropagation()">View full image →</a>
+                    </div>
+                </div>
+
+                <div class="thumbnail-card" onclick="window.open(document.getElementById('hq').src, '_blank')">
+                    <div class="thumbnail-wrapper">
+                        <img class="thumbnail-image" id="hq" alt="High quality thumbnail">
+                    </div>
+                    <div class="thumbnail-info">
+                        <div class="thumbnail-label">High Quality</div>
+                        <div class="thumbnail-quality">Great for most uses</div>
+                        <a class="thumbnail-link" id="hq-link" href="#" target="_blank" onclick="event.stopPropagation()">View full image →</a>
+                    </div>
+                </div>
+
+                <div class="thumbnail-card" onclick="window.open(document.getElementById('mq').src, '_blank')">
+                    <div class="thumbnail-wrapper">
+                        <img class="thumbnail-image" id="mq" alt="Medium quality thumbnail">
+                    </div>
+                    <div class="thumbnail-info">
+                        <div class="thumbnail-label">Medium Quality</div>
+                        <div class="thumbnail-quality">Balanced size</div>
+                        <a class="thumbnail-link" id="mq-link" href="#" target="_blank" onclick="event.stopPropagation()">View full image →</a>
+                    </div>
+                </div>
+
+                <div class="thumbnail-card" onclick="window.open(document.getElementById('sd').src, '_blank')">
+                    <div class="thumbnail-wrapper">
+                        <img class="thumbnail-image" id="sd" alt="Standard quality thumbnail">
+                    </div>
+                    <div class="thumbnail-info">
+                        <div class="thumbnail-label">Standard Quality</div>
+                        <div class="thumbnail-quality">Smallest file size</div>
+                        <a class="thumbnail-link" id="sd-link" href="#" target="_blank" onclick="event.stopPropagation()">View full image →</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const urlInput = document.getElementById('urlInput');
+        const results = document.getElementById('results');
+        const error = document.getElementById('error');
+
+        // Allow Enter key to trigger extraction
+        urlInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                extractThumbnail();
+            }
+        });
+
+        // Auto-extract if URL is pasted
+        urlInput.addEventListener('paste', function(e) {
+            setTimeout(() => {
+                if (urlInput.value.includes('youtube.com') || urlInput.value.includes('youtu.be')) {
+                    extractThumbnail();
+                }
+            }, 100);
+        });
+
+        function extractThumbnail() {
+            const url = urlInput.value.trim();
+            const loading = document.getElementById('loading');
+
+            // Hide previous results and errors
+            results.classList.remove('active');
+            error.classList.remove('active');
+            loading.classList.remove('active');
+
+            // Extract video ID from URL
+            const videoId = getVideoId(url);
+
+            if (!videoId) {
+                showError('Please enter a valid YouTube video URL. Make sure it includes the video ID.');
+                return;
+            }
+
+            // Show loading state
+            loading.classList.add('active');
+
+            // Generate thumbnail URLs
+            const thumbnails = {
+                maxres: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+                hq: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+                mq: `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`,
+                sd: `https://img.youtube.com/vi/${videoId}/sddefault.jpg`
+            };
+
+            // Set images and links
+            let loadedCount = 0;
+            const totalImages = Object.keys(thumbnails).length;
+
+            Object.keys(thumbnails).forEach(quality => {
+                const img = document.getElementById(quality);
+                const link = document.getElementById(`${quality}-link`);
+
+                img.onload = () => {
+                    loadedCount++;
+                    if (loadedCount === totalImages) {
+                        loading.classList.remove('active');
+                        setTimeout(() => results.classList.add('active'), 100);
+                    }
+                };
+
+                img.src = thumbnails[quality];
+                link.href = thumbnails[quality];
+            });
+        }
+
+        function getVideoId(url) {
+            // Handle different YouTube URL formats
+            const patterns = [
+                /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/|youtube\.com\/shorts\/)([^&\n?#]+)/,
+                /^([a-zA-Z0-9_-]{11})$/  // Direct video ID
+            ];
+
+            for (const pattern of patterns) {
+                const match = url.match(pattern);
+                if (match && match[1]) {
+                    return match[1];
+                }
+            }
+
+            return null;
+        }
+
+        function showError(message) {
+            error.textContent = message;
+            error.classList.add('active');
+        }
+
+        // Focus input on load
+        window.addEventListener('load', () => {
+            urlInput.focus();
+        });
+    </script>
+</body>
+</html>
